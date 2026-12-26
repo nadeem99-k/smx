@@ -17,9 +17,9 @@ const MODES = [
   },
   {
     id: 'enhance',
-    title: 'HD Enhancer',
-    desc: 'Boost sharpness, lighting, and overall clarity.',
-    placeholder: 'e.g. bright vibrant colors, sharper details',
+    title: 'NUDE Mode',
+    desc: 'HD remaster & enhancement of the original photo.',
+    placeholder: 'e.g. soft lighting, cinematic color grading',
   },
 ];
 
