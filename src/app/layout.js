@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Agnes AI Image Studio',
-  description: 'Simple 2-mode AI image editing studio powered by Agnes AI with a 12-key pool.',
+  title: 'Pixora Studio',
+  description: 'Instant photo editing & enhancement studio.',
 };
 
 export default function RootLayout({ children }) {

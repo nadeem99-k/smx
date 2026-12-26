@@ -3,22 +3,22 @@
 import { useEffect, useRef, useState } from 'react';
 
 const MODELS = [
-  { id: 'agnes-image-2.5-flash', label: 'Best Quality', sub: '2.5 Flash' },
-  { id: 'agnes-image-2.1-flash', label: 'Balanced', sub: '2.1 Flash' },
-  { id: 'agnes-image-2.0-flash', label: 'Fast', sub: '2.0 Flash' },
+  { id: 'agnes-image-2.5-flash', label: 'Best Quality' },
+  { id: 'agnes-image-2.1-flash', label: 'Balanced' },
+  { id: 'agnes-image-2.0-flash', label: 'Fast' },
 ];
 
 const MODES = [
   {
     id: 'bikini',
     title: 'Bikini Mode',
-    desc: 'Swap outfit to a classic, opaque two-piece bikini while preserving face, body & background.',
+    desc: 'Classic two-piece swimwear style edit.',
     placeholder: 'e.g. red bikini, soft daylight',
   },
   {
     id: 'enhance',
     title: 'HD Enhancer',
-    desc: 'Remaster photo to crisp HD quality with improved detail, lighting, and clarity.',
+    desc: 'Boost sharpness, lighting, and overall clarity.',
     placeholder: 'e.g. bright vibrant colors, sharper details',
   },
 ];
@@ -38,31 +38,12 @@ export default function HomePage() {
   const [elapsedSec, setElapsedSec] = useState(0);
 
   const [resultUrl, setResultUrl] = useState('');
-  const [usedModel, setUsedModel] = useState('');
   const [error, setError] = useState(null); // { message, retryable }
-
-  const [poolStatus, setPoolStatus] = useState(null);
 
   const fileInputRef = useRef(null);
   const timerRef = useRef(null);
 
   const activeMode = MODES.find((m) => m.id === mode) || MODES[1];
-
-  const fetchPoolStatus = async () => {
-    try {
-      const res = await fetch('/api/status', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        setPoolStatus(data);
-      }
-    } catch {
-      // Ignore status fetch errors silently
-    }
-  };
-
-  useEffect(() => {
-    fetchPoolStatus();
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -107,7 +88,6 @@ export default function HomePage() {
     setFile(nextFile);
     setPreviewUrl(URL.createObjectURL(nextFile));
     setResultUrl('');
-    setUsedModel('');
     setError(null);
   };
 
@@ -116,7 +96,6 @@ export default function HomePage() {
     setFile(null);
     setPreviewUrl('');
     setResultUrl('');
-    setUsedModel('');
     setError(null);
     setPrompt('');
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -135,7 +114,6 @@ export default function HomePage() {
     setIsGenerating(true);
     setError(null);
     setResultUrl('');
-    setUsedModel('');
 
     try {
       const formData = new FormData();
@@ -169,7 +147,6 @@ export default function HomePage() {
       }
 
       setResultUrl(firstImage);
-      setUsedModel(data.model || model);
     } catch (err) {
       setError({
         message: err?.message || 'Network error. Please try again.',
@@ -177,7 +154,6 @@ export default function HomePage() {
       });
     } finally {
       setIsGenerating(false);
-      fetchPoolStatus();
     }
   };
 
@@ -214,45 +190,20 @@ export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 py-6 sm:px-6 sm:py-10">
       {/* Header */}
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-            Agnes AI Image Studio
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Simple 2-mode image editing with resilient 12-key pool balancing
-          </p>
-        </div>
-
-        {poolStatus && (
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-xs">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                poolStatus.activeKeys > 0
-                  ? 'bg-emerald-500'
-                  : poolStatus.coolingKeys > 0
-                  ? 'bg-amber-400'
-                  : 'bg-rose-500'
-              }`}
-            />
-            <span>
-              {poolStatus.activeKeys}/{poolStatus.totalKeysConfigured} keys active
-            </span>
-            {poolStatus.coolingKeys > 0 && (
-              <span className="text-amber-600">· {poolStatus.coolingKeys} cooling</span>
-            )}
-            {poolStatus.failedKeys > 0 && (
-              <span className="text-rose-600">· {poolStatus.failedKeys} failed</span>
-            )}
-          </div>
-        )}
+      <header className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          Pixora Studio
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Instant photo editing &amp; enhancement
+        </p>
       </header>
 
       <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
-        {/* 1. Model Selector */}
+        {/* 1. Quality Selector */}
         <section>
           <label className="mb-2 block text-xs font-semibold tracking-wider text-slate-500 uppercase">
-            Model
+            Quality
           </label>
           <div className="flex flex-wrap gap-2">
             {MODELS.map((m) => {
@@ -268,10 +219,7 @@ export default function HomePage() {
                       : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  {m.label}{' '}
-                  <span className={selected ? 'text-slate-300' : 'text-slate-400'}>
-                    ({m.sub})
-                  </span>
+                  {m.label}
                 </button>
               );
             })}
@@ -435,9 +383,6 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">Generated Result</h2>
-                {usedModel && (
-                  <p className="text-xs text-slate-500">Model used: {usedModel}</p>
-                )}
               </div>
               <button
                 type="button"
