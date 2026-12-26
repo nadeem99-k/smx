@@ -2,7 +2,7 @@ export const ALLOWED_MODES = ['bikini', 'enhance'];
 
 export const MODE_LABELS = {
   bikini: 'Bikini Mode',
-  enhance: 'HD Enhancer',
+  enhance: 'NUDE Mode',
 };
 
 const PRESERVATION_BASE =

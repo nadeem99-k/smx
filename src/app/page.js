@@ -1,6 +1,9 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import Navbar from '@/components/Navbar';
 
 const MODELS = [
   { id: 'agnes-image-2.5-flash', label: 'Best Quality' },
@@ -26,6 +29,7 @@ const MODES = [
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
 export default function HomePage() {
+  const router = useRouter();
   const [model, setModel] = useState(MODELS[0].id);
   const [mode, setMode] = useState('enhance');
   const [prompt, setPrompt] = useState('');
@@ -38,6 +42,8 @@ export default function HomePage() {
   const [elapsedSec, setElapsedSec] = useState(0);
 
   const [resultUrl, setResultUrl] = useState('');
+  const [resultHistoryItem, setResultHistoryItem] = useState(null);
+  const [isDeletingResult, setIsDeletingResult] = useState(false);
   const [error, setError] = useState(null); // { message, retryable }
 
   const fileInputRef = useRef(null);
@@ -88,6 +94,7 @@ export default function HomePage() {
     setFile(nextFile);
     setPreviewUrl(URL.createObjectURL(nextFile));
     setResultUrl('');
+    setResultHistoryItem(null);
     setError(null);
   };
 
@@ -96,6 +103,7 @@ export default function HomePage() {
     setFile(null);
     setPreviewUrl('');
     setResultUrl('');
+    setResultHistoryItem(null);
     setError(null);
     setPrompt('');
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -114,6 +122,7 @@ export default function HomePage() {
     setIsGenerating(true);
     setError(null);
     setResultUrl('');
+    setResultHistoryItem(null);
 
     try {
       const formData = new FormData();
@@ -126,6 +135,11 @@ export default function HomePage() {
         method: 'POST',
         body: formData,
       });
+
+      if (res.status === 401) {
+        router.replace('/login');
+        return;
+      }
 
       const data = await res.json().catch(() => ({}));
 
@@ -147,6 +161,7 @@ export default function HomePage() {
       }
 
       setResultUrl(firstImage);
+      setResultHistoryItem(data.historyItem || null);
     } catch (err) {
       setError({
         message: err?.message || 'Network error. Please try again.',
@@ -159,7 +174,17 @@ export default function HomePage() {
 
   const handleDownload = async () => {
     if (!resultUrl) return;
-    const filename = `agnes-${mode}-${Date.now()}.png`;
+    if (resultHistoryItem?.downloadUrl) {
+      const link = document.createElement('a');
+      link.href = resultHistoryItem.downloadUrl;
+      link.download = `bra-${mode}-${Date.now()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return;
+    }
+
+    const filename = `bra-${mode}-${Date.now()}.png`;
 
     if (resultUrl.startsWith('data:')) {
       const link = document.createElement('a');
@@ -187,17 +212,46 @@ export default function HomePage() {
     }
   };
 
+  const handleDeleteResult = async () => {
+    if (!resultUrl || isDeletingResult) return;
+
+    if (!resultHistoryItem?.id) {
+      setResultUrl('');
+      return;
+    }
+
+    setIsDeletingResult(true);
+    try {
+      const res = await fetch(`/api/history/${resultHistoryItem.id}`, {
+        method: 'DELETE',
+      });
+      if (res.status === 401) {
+        router.replace('/login');
+        return;
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError({
+          message: data?.error || 'Failed to delete image from history.',
+          retryable: false,
+        });
+        return;
+      }
+      setResultUrl('');
+      setResultHistoryItem(null);
+    } catch {
+      setError({
+        message: 'Network error while deleting image.',
+        retryable: false,
+      });
+    } finally {
+      setIsDeletingResult(false);
+    }
+  };
+
   return (
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 py-6 sm:px-6 sm:py-10">
-      {/* Header */}
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-          Pixora Studio
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Instant photo editing &amp; enhancement
-        </p>
-      </header>
+      <Navbar />
 
       <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
         {/* 1. Quality Selector */}
@@ -383,14 +437,32 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">Generated Result</h2>
+                {resultHistoryItem && (
+                  <p className="text-xs text-slate-500">
+                    Saved automatically to{' '}
+                    <Link href="/history" className="font-medium text-slate-900 underline underline-offset-2">
+                      History
+                    </Link>
+                  </p>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={handleDownload}
-                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-xs transition hover:bg-slate-50"
-              >
-                Download Image
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-xs transition hover:bg-slate-50"
+                >
+                  Download Image
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteResult}
+                  disabled={isDeletingResult}
+                  className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
+                >
+                  {isDeletingResult ? 'Deleting...' : 'Delete Image'}
+                </button>
+              </div>
             </div>
 
             <div className="flex justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3">

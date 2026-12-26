@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Pixora Studio',
-  description: 'Instant photo editing & enhancement studio.',
+  title: 'BRA',
+  description: 'BRA instant photo editing & enhancement studio.',
 };
 
 export default function RootLayout({ children }) {

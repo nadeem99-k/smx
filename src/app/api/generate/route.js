@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ALLOWED_MODELS, DEFAULT_MODEL, generateImage } from '@/lib/agnes';
+import { saveHistoryImage } from '@/lib/history';
 import { ALLOWED_MODES } from '@/lib/prompts';
 
 export const maxDuration = 300;
@@ -82,9 +83,24 @@ export async function POST(request) {
       }
     );
 
+    let historyItem = null;
+    if (urls[0]) {
+      try {
+        historyItem = await saveHistoryImage({
+          imageSource: urls[0],
+          mode,
+          model: usedModel,
+          prompt,
+        });
+      } catch (saveErr) {
+        console.error('Failed to save image to history:', saveErr);
+      }
+    }
+
     return NextResponse.json({
       success: true,
       images: urls,
+      historyItem,
       mode,
       model: usedModel,
     });
