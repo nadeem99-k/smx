@@ -2,11 +2,11 @@ export const SESSION_COOKIE_NAME = 'bra_session';
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function getAdminUsername() {
-  return process.env.ADMIN_USERNAME || 'admin';
+  return process.env.ADMIN_USERNAME || 'BRA';
 }
 
 function getAdminPassword() {
-  return process.env.ADMIN_PASSWORD || 'admin123';
+  return process.env.ADMIN_PASSWORD || 'somthingline';
 }
 
 function getSessionSecret() {
