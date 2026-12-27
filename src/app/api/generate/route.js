@@ -94,11 +94,8 @@ export async function POST(request) {
 
     if (urls[0]) {
       // On serverless deployments (Vercel/Netlify/Lambda), the filesystem is ephemeral
-      // across instances — always return a fallback data URI (up to 4MB) so the browser
-      // saves the exact image permanently in IndexedDB with zero extra fetch/CORS failure.
-      let cachedBuffer = null;
-      let cachedMime = null;
-
+      // across instances — always return a compact fallback data URI so the browser
+      // saves the exact image permanently in IndexedDB + localStorage with zero CORS issues.
       try {
         historyItem = await saveHistoryImage({
           imageSource: urls[0],
@@ -113,14 +110,12 @@ export async function POST(request) {
 
       if (!historyItem || isServerless) {
         try {
-          if (urls[0].startsWith('data:')) {
-            historyDataUri = urls[0];
-          } else {
+          // Never duplicate urls[0] if it is already a data URI; client reads urls[0] directly.
+          // Cap base64 fallback to 1.8MB binary (~2.4MB base64) to stay safely under Vercel's 4.5MB body limit.
+          if (urls[0].startsWith('http')) {
             const fetched = await fetchImageBuffer(urls[0]);
-            cachedBuffer = fetched.buffer;
-            cachedMime = fetched.mimeType;
-            if (cachedBuffer.length <= 4 * 1024 * 1024) {
-              historyDataUri = `data:${cachedMime};base64,${cachedBuffer.toString('base64')}`;
+            if (fetched.buffer.length <= 1.8 * 1024 * 1024) {
+              historyDataUri = `data:${fetched.mimeType};base64,${fetched.buffer.toString('base64')}`;
             }
           }
         } catch (fallbackErr) {
