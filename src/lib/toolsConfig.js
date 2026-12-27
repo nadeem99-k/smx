@@ -20,7 +20,7 @@ export const OUTFIT_OPTIONS = [
     accent: 'from-rose-500/15 to-amber-400/20 border-rose-200/80',
     desc: 'Stylish short choli with flared embroidered lehnga skirt',
     prompt:
-      'a high-fashion South Asian short lehnga outfit featuring a tailored, short fitted embroidered choli blouse (fine zari, threadwork, and delicate beaded edging along the neckline and hem), paired with a flared high-waisted pleated georgette/silk lehnga skirt showing ornate border detailing, and a lightweight sheer organza dupatta with scalloped embroidered edges draped naturally over the shoulders and arms',
+      'a high-fashion South Asian short lehnga outfit featuring a tailored, short fitted embroidered choli blouse with clean neckline, fine zari and threadwork, and beaded hem, paired with a high-waisted flared pleated georgette-silk lehnga skirt with crisp ornate border detailing, and a lightweight sheer organza dupatta draped naturally over the shoulders with soft realistic folds',
   },
   {
     id: 'shalwar-kameez',
@@ -30,7 +30,7 @@ export const OUTFIT_OPTIONS = [
     accent: 'from-emerald-500/15 to-teal-400/20 border-emerald-200/80',
     desc: 'Classic Pakistani/Indian embroidered shalwar kameez',
     prompt:
-      'a graceful, boutique-tailored Pakistani shalwar kameez crafted from crisp soft fabric (cotton-silk or lawn) featuring intricate thread and tilla embroidery along the neckline, cuffs, and shirt hem, neatly fitted straight kameez, comfortably pleated matching shalwar trousers with crisp fall, and a softly draped lightweight chiffon dupatta with delicate lace trimming resting naturally across the shoulder',
+      'a graceful, boutique-tailored Pakistani shalwar kameez in soft breathable cotton-silk or lawn featuring delicate thread and tilla embroidery along the neckline, cuffs, and daman, neatly fitted straight kameez with natural draping creases, comfortably pleated matching shalwar trousers, and a softly draped chiffon dupatta with fine lace edging across the shoulder',
   },
   {
     id: 'jeans-top',
@@ -40,7 +40,7 @@ export const OUTFIT_OPTIONS = [
     accent: 'from-sky-500/15 to-indigo-400/20 border-sky-200/80',
     desc: 'Modern fitted denim jeans with a stylish casual top',
     prompt:
-      'a stylish modern casual outfit with authentic high-waisted blue denim jeans (realistic twill weave, crisp topstitching, belt loops, button fly, subtle natural fading at knees/thighs) paired with a chic, well-fitted contemporary top tucked cleanly at the waist with natural fabric creases and soft daylight texture',
+      'a clean modern casual outfit featuring authentic high-waisted blue denim jeans (realistic twill weave, crisp contrast stitching, button fly, belt loops, subtle natural fading) paired with a chic well-fitted contemporary top neatly tucked at the waist with believable soft fabric folds',
   },
   {
     id: 'tank-top',
@@ -50,7 +50,7 @@ export const OUTFIT_OPTIONS = [
     accent: 'from-fuchsia-500/15 to-pink-400/20 border-fuchsia-200/80',
     desc: 'Clean fitted sleeveless tank top paired with casual bottoms',
     prompt:
-      'a clean, minimalist, well-fitted sleeveless ribbed cotton tank top with neat wide straps, crisp opaque fabric texture, realistic collar and armhole binding, and subtle natural stretch folds around the torso, paired seamlessly with stylish high-waisted casual jeans or tailored trousers',
+      'a clean, minimalist, well-fitted sleeveless ribbed cotton tank top with neat wide straps, crisp opaque fabric texture, clean collar and armhole binding, and realistic subtle tension folds across the torso, paired naturally with stylish high-waisted jeans or tailored casual trousers',
   },
   {
     id: 'short-shirt',
@@ -60,7 +60,7 @@ export const OUTFIT_OPTIONS = [
     accent: 'from-violet-500/15 to-sky-400/20 border-violet-200/80',
     desc: 'Trendy short button-down or cropped casual shirt',
     prompt:
-      'a trendy, sharply tailored short-length button-down shirt (crisp breathable cotton-poplin or soft linen blend, clean structured collar, neat button placket, slightly cropped straight hem sitting right at the waist, subtle natural fabric wrinkles at the sleeves and elbows) paired effortlessly with fitted high-waisted trousers or denim jeans',
+      'a trendy, sharply tailored short-length button-down shirt in crisp breathable cotton-poplin or soft linen with a structured collar, neat button placket, slightly cropped straight hem at the waist, and natural sleeve creases, paired effortlessly with fitted high-waisted jeans or trousers',
   },
   {
     id: 'saree',
@@ -70,7 +70,7 @@ export const OUTFIT_OPTIONS = [
     accent: 'from-rose-500/15 to-fuchsia-400/20 border-rose-200/80',
     desc: 'Elegant draped traditional saree with matching blouse',
     prompt:
-      'an exquisite, realistically draped traditional silk or soft georgette saree featuring crisp waist pleats, delicate woven zari border running seamlessly along the drape, and a graceful pallu falling naturally across the left shoulder, paired with a well-fitted, neatly tailored matching saree blouse with clean neckline stitching and opaque luxury fabric sheen',
+      'an exquisite, realistically draped traditional silk or soft georgette saree with crisp waist pleats, fine continuous woven zari border, and an elegant pallu falling smoothly across the left shoulder, paired with a well-fitted matching opaque blouse with clean tailoring and authentic fabric sheen',
   },
   {
     id: 'kurti-palazzo',

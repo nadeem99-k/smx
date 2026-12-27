@@ -277,7 +277,7 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 py-6 sm:px-6 sm:py-10">
       <Navbar />
 
-      <div className="vip-glass animate-fade-up space-y-6 rounded-3xl border border-white/80 p-4 shadow-[0_18px_50px_-24px_rgba(124,58,237,0.28)] sm:p-6">
+      <div className="vip-glass space-y-6 rounded-3xl border border-slate-200/80 p-4 sm:p-6">
         {/* Top Featured AI Tools */}
         <section>
           <div className="mb-2.5 flex items-center justify-between">
@@ -383,10 +383,10 @@ export default function HomePage() {
                 >
                   <div className="flex w-full items-start justify-between gap-2">
                     <span
-                      className={`sticker-pop flex h-10 w-10 items-center justify-center rounded-xl text-xl shadow-xs ${
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl shadow-xs ${
                         selected
-                          ? 'bg-white/20 backdrop-blur-xs'
-                          : 'bg-white/90 ring-1 ring-white'
+                          ? 'bg-white/20'
+                          : 'bg-white/95 ring-1 ring-white'
                       }`}
                     >
                       {m.sticker}
@@ -513,9 +513,9 @@ export default function HomePage() {
           type="button"
           onClick={handleGenerate}
           disabled={!file || isGenerating}
-          className={`btn-press btn-shimmer flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgba(192,38,211,0.65)] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:bg-none disabled:shadow-none ${
-            !file || isGenerating ? '' : 'vip-gradient'
-          } ${isGenerating ? 'vip-gradient animate-pulse-glow' : ''}`}
+          className={`btn-press flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:bg-slate-300 disabled:bg-none disabled:shadow-none ${
+            !file || isGenerating ? 'bg-slate-300' : 'vip-gradient'
+          }`}
         >
           {isGenerating ? (
             <>

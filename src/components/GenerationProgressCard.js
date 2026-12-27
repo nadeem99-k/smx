@@ -21,7 +21,7 @@ export default function GenerationProgressCard({
     <div className="animate-panel-in overflow-hidden rounded-2xl border border-violet-200/80 bg-gradient-to-r from-violet-50/90 via-white to-rose-50/90 p-3.5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="vip-gradient animate-pulse-glow flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg text-white">
+          <span className="vip-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg text-white">
             {sticker}
           </span>
           <div className="min-w-0">

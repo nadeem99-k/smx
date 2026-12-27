@@ -129,9 +129,9 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <div className="vip-glass animate-fade-up rounded-3xl border border-white/80 p-6 shadow-[0_20px_55px_-24px_rgba(124,58,237,0.35)] sm:p-8">
+      <div className="vip-glass rounded-3xl border border-slate-200/80 p-6 sm:p-8">
         <div className="mb-6 text-center">
-          <div className="vip-gradient animate-float mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl text-base font-extrabold tracking-wider text-white shadow-[0_12px_26px_-8px_rgba(192,38,211,0.6)]">
+          <div className="vip-gradient mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl text-base font-extrabold tracking-wider text-white shadow-sm">
             BRA
           </div>
           <h1 className="bg-gradient-to-r from-slate-900 via-violet-800 to-rose-600 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
@@ -210,7 +210,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="btn-press btn-shimmer vip-gradient flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgba(192,38,211,0.65)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-press vip-gradient flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading ? (
                 <>
@@ -323,7 +323,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="btn-press btn-shimmer vip-gradient flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgba(192,38,211,0.65)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-press vip-gradient flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading ? (
                 <>

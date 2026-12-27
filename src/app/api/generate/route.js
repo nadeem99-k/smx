@@ -76,10 +76,10 @@ export async function POST(request) {
       mode,
       requestedModel,
       {
-        budgetMs: 75000,
-        requestTimeoutMs: 35000,
-        maxQueueFullRetries: 3,
-        maxTimeouts: 2,
+        budgetMs: 120000,
+        requestTimeoutMs: 45000,
+        maxQueueFullRetries: 6,
+        maxTimeouts: 4,
       }
     );
 

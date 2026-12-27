@@ -9,13 +9,15 @@ export const ALLOWED_MODELS = [
 export const DEFAULT_MODEL = 'agnes-image-2.5-flash';
 
 const FAILURE_THRESHOLD = 5;
-const MAX_ATTEMPTS_PER_KEY = 2;
-const REQUEST_TIMEOUT_MS = 35000;
-const TOTAL_AGNES_BUDGET_MS = 75000;
+const PERMANENT_FAIL_CODE = 99;
+const TRANSIENT_RECOVERY_MS = 90000; // Auto-recover keys after 90s of transient errors
+const MAX_ATTEMPTS_PER_KEY = 3;
+const REQUEST_TIMEOUT_MS = 45000;
+const TOTAL_AGNES_BUDGET_MS = 120000;
 const MAX_RETRIES = 60;
-const MAX_QUEUE_FULL_RETRIES = 3;
-const MAX_TIMEOUTS = 2;
-const MAX_COOLDOWN_SLEEP_MS = 15000;
+const MAX_QUEUE_FULL_RETRIES = 6;
+const MAX_TIMEOUTS = 4;
+const MAX_COOLDOWN_SLEEP_MS = 20000;
 
 const SAFETY_KEYWORDS = [
   'safety',
@@ -135,13 +137,49 @@ function createPoolManager() {
 
   function selectBestKey(keys, attemptCounts) {
     const now = Date.now();
+
+    // Auto-recover keys that only hit transient errors once their recovery window passes
+    for (const key of keys) {
+      const s = getOrCreateState(key);
+      if (
+        s.failCount >= FAILURE_THRESHOLD &&
+        s.failCount < PERMANENT_FAIL_CODE &&
+        s.cooldownUntil > 0 &&
+        s.cooldownUntil <= now
+      ) {
+        s.failCount = 0;
+        s.backoffLevel = Math.max(0, s.backoffLevel - 1);
+      }
+    }
+
     const available = keys.filter((key) => {
       const s = getOrCreateState(key);
       const attempts = attemptCounts.get(key) || 0;
-      return s.failCount < FAILURE_THRESHOLD && attempts < MAX_ATTEMPTS_PER_KEY;
+      const isPermanentlyFailed = s.failCount >= PERMANENT_FAIL_CODE;
+      const isTemporarilyPaused =
+        s.failCount >= FAILURE_THRESHOLD && s.cooldownUntil > now;
+      return !isPermanentlyFailed && !isTemporarilyPaused && attempts < MAX_ATTEMPTS_PER_KEY;
     });
 
     if (available.length === 0) {
+      // Check if any temporarily paused key will recover soon
+      let soonestRecovery = Infinity;
+      for (const key of keys) {
+        const s = getOrCreateState(key);
+        const attempts = attemptCounts.get(key) || 0;
+        if (
+          s.failCount < PERMANENT_FAIL_CODE &&
+          s.failCount >= FAILURE_THRESHOLD &&
+          attempts < MAX_ATTEMPTS_PER_KEY &&
+          s.cooldownUntil > now &&
+          s.cooldownUntil < soonestRecovery
+        ) {
+          soonestRecovery = s.cooldownUntil;
+        }
+      }
+      if (Number.isFinite(soonestRecovery)) {
+        return { key: null, waitUntil: soonestRecovery, exhausted: false };
+      }
       return { key: null, waitUntil: null, exhausted: true };
     }
 
@@ -217,32 +255,35 @@ function createPoolManager() {
 
   function markPermanentFailure(key) {
     const s = getOrCreateState(key);
-    s.failCount = FAILURE_THRESHOLD;
+    s.failCount = PERMANENT_FAIL_CODE;
     s.cooldownUntil = 0;
   }
 
   function markTransientFailure(key, cooldownSeconds = 15) {
     const s = getOrCreateState(key);
+    if (s.failCount >= PERMANENT_FAIL_CODE) return;
     s.failCount = Math.min(FAILURE_THRESHOLD, s.failCount + 1);
-    s.cooldownUntil = Math.max(s.cooldownUntil, Date.now() + cooldownSeconds * 1000);
+    const delayMs =
+      s.failCount >= FAILURE_THRESHOLD ? TRANSIENT_RECOVERY_MS : cooldownSeconds * 1000;
+    s.cooldownUntil = Math.max(s.cooldownUntil, Date.now() + delayMs);
   }
 
   function markRateLimited(key, retryAfterHeader) {
     const s = getOrCreateState(key);
     s.backoffLevel += 1;
 
-    let delayMs = 15000;
-    if (s.backoffLevel === 2) delayMs = 30000;
-    else if (s.backoffLevel >= 3) delayMs = 60000;
+    let delayMs = 10000;
+    if (s.backoffLevel === 2) delayMs = 20000;
+    else if (s.backoffLevel >= 3) delayMs = 40000;
 
     if (retryAfterHeader != null && retryAfterHeader !== '') {
       const numeric = Number(retryAfterHeader);
       if (Number.isFinite(numeric) && numeric >= 0) {
-        delayMs = Math.min(numeric * 1000, 70000);
+        delayMs = Math.min(numeric * 1000, 60000);
       } else {
         const parsedDate = Date.parse(retryAfterHeader);
         if (Number.isFinite(parsedDate)) {
-          delayMs = Math.min(Math.max(0, parsedDate - Date.now()), 70000);
+          delayMs = Math.min(Math.max(0, parsedDate - Date.now()), 60000);
         }
       }
     }
@@ -264,9 +305,9 @@ function createPoolManager() {
 
     for (const key of keys) {
       const s = getOrCreateState(key);
-      if (s.failCount >= FAILURE_THRESHOLD) {
+      if (s.failCount >= PERMANENT_FAIL_CODE) {
         failedKeys += 1;
-      } else if (s.cooldownUntil > now) {
+      } else if (s.failCount >= FAILURE_THRESHOLD || s.cooldownUntil > now) {
         coolingKeys += 1;
       } else {
         activeKeys += 1;
@@ -384,10 +425,10 @@ async function callAgnesOnce({ key, model, prompt, imageDataUri, timeoutMs }) {
         const retryAfter = response.headers.get('retry-after');
         poolManager.markRateLimited(key, retryAfter);
       }
-      await sleep(randomBetween(150, 450));
+      await sleep(randomBetween(120, 350));
       return {
         ok: false,
-        action: 'next_key',
+        action: 'rate_limited',
         error: new Error(`Rate limited (429): ${message}`),
       };
     }
@@ -493,6 +534,7 @@ export async function generateImage(userPrompt, imageBuffer, mode, preferredMode
   let modelOffset = 0;
   let consecutiveQueueFull = 0;
   let consecutiveTimeouts = 0;
+  let consecutiveRateLimits = 0;
   let lastError = new Error('Unable to generate image.');
 
   for (let attempt = 0; attempt < maxRetries; attempt += 1) {
@@ -585,6 +627,9 @@ export async function generateImage(userPrompt, imageBuffer, mode, preferredMode
 
     if (result.action === 'timeout') {
       consecutiveTimeouts += 1;
+      consecutiveRateLimits = 0;
+      // Rotate to a faster fallback model on timeout instead of retrying the same slow model
+      modelOffset += 1;
       if (consecutiveTimeouts >= maxTimeouts) {
         lastError.status = 504;
         lastError.retryable = true;
@@ -593,9 +638,21 @@ export async function generateImage(userPrompt, imageBuffer, mode, preferredMode
       continue;
     }
 
+    if (result.action === 'rate_limited') {
+      consecutiveRateLimits += 1;
+      consecutiveQueueFull = 0;
+      consecutiveTimeouts = 0;
+      // After 2 consecutive 429s, rotate model to spread load across 2.5 -> 2.1 -> 2.0
+      if (consecutiveRateLimits % 2 === 0) {
+        modelOffset += 1;
+      }
+      continue;
+    }
+
     // action === 'next_key'
     consecutiveQueueFull = 0;
     consecutiveTimeouts = 0;
+    consecutiveRateLimits = 0;
   }
 
   if (lastError.retryable === undefined) {

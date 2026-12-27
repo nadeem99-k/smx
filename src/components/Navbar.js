@@ -29,7 +29,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="vip-glass animate-fade-up mb-5 rounded-3xl border border-white/80 p-3.5 shadow-[0_12px_35px_-18px_rgba(124,58,237,0.3)] sm:mb-6 sm:p-4">
+    <header className="vip-glass mb-5 rounded-3xl border border-slate-200/80 p-3.5 sm:mb-6 sm:p-4">
       <div className="flex items-center justify-between gap-3">
         <Link href="/" className="group inline-flex min-w-0 items-center gap-3">
           <span className="vip-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-extrabold tracking-wider text-white shadow-[0_8px_20px_-6px_rgba(192,38,211,0.55)] transition duration-200 group-hover:scale-105">
@@ -47,7 +47,7 @@ export default function Navbar() {
 
         <div className="flex shrink-0 items-center gap-2">
           <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 sm:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             Ready
           </span>
           <button

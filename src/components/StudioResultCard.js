@@ -141,7 +141,7 @@ export default function StudioResultCard({
                 </span>
               </div>
 
-              <span className="absolute top-3 left-3 rounded-full bg-slate-900/75 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+              <span className="absolute top-3 left-3 rounded-full bg-slate-900/75 px-2.5 py-0.5 text-[10px] font-bold text-white">
                 Original
               </span>
               <span className="vip-gradient absolute top-3 right-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">

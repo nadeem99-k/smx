@@ -87,7 +87,7 @@ export default function PhotoUploadBox({
           </div>
         ) : (
           <div className="flex flex-col items-center px-4 py-9 text-center sm:py-11">
-            <span className="animate-float mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/15 via-fuchsia-500/15 to-rose-500/15 text-2xl shadow-sm ring-1 ring-violet-200/70">
+            <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/15 via-fuchsia-500/15 to-rose-500/15 text-2xl shadow-xs ring-1 ring-violet-200/70">
               📸
             </span>
             <p className="text-sm font-semibold text-slate-800">

@@ -34,11 +34,13 @@ export function buildGenerationPrompt(userPrompt = '', mode = 'enhance') {
     return (
       `Photorealistic virtual try-on edit: completely replace every visible piece of the person's current clothing ` +
       `(old neckline, sleeves, straps, waistband, hem, and outer layers) with ${outfitTarget}. ` +
-      `Ensure no traces of the original outfit remain anywhere on the body or edges. ` +
-      `Tailor the new garment naturally to the person's exact pose, posture, shoulders, waist, and silhouette with realistic opaque fabric weave, ` +
-      `accurate seams, crisp draping, natural gravity folds, subtle embroidery/stitching texture, and believable contact shadows where fabric meets skin. ` +
+      `Ensure no traces of the original outfit remain anywhere along the collar, shoulders, waist, or edges. ` +
+      `Fit the new garment naturally to the person's exact body shape, posture, and shoulder width without altering their silhouette. ` +
+      `Render crisp opaque fabric weave, clean stitching, natural gravity folds, subtle embroidery/seam depth, and believable contact shadows where fabric meets skin. ` +
+      `Apply realistic ambient light wrap matching the original scene so the clothing looks genuinely photographed in the same light. ` +
       `${PRESERVATION_BASE} Keep hands, fingers, neck, and hair strands resting naturally over the new clothing. ` +
-      `Match the exact camera lens depth of field, grain, white balance, ambient lighting direction, and color tone of the original photograph seamlessly.`
+      `Match the exact camera lens depth of field, grain, white balance, and color tone of the original photo. ` +
+      `Avoid floating fabric edges, warped patterns, distorted borders, or mismatched colors.`
     );
   }
 

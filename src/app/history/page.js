@@ -145,7 +145,7 @@ export default function HistoryPage() {
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-5 sm:px-6 sm:py-10">
       <Navbar />
 
-      <div className="vip-glass animate-fade-up space-y-5 rounded-3xl border border-white/80 p-4 shadow-[0_18px_50px_-24px_rgba(124,58,237,0.28)] sm:p-6">
+      <div className="vip-glass space-y-5 rounded-3xl border border-slate-200/80 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 pb-4">
           <div className="flex items-center gap-3">
             <span className="vip-gradient flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl shadow-[0_10px_24px_-8px_rgba(192,38,211,0.55)]">
@@ -184,7 +184,7 @@ export default function HistoryPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-center">
-            <span className="animate-float mb-3 flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-500/15 via-fuchsia-500/15 to-rose-500/15 text-3xl ring-1 ring-violet-200/70">
+            <span className="mb-3 flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-500/15 via-fuchsia-500/15 to-rose-500/15 text-3xl ring-1 ring-violet-200/70">
               🖼️
             </span>
             <p className="text-sm font-bold text-slate-800">No saved images yet</p>
@@ -193,7 +193,7 @@ export default function HistoryPage() {
             </p>
             <Link
               href="/"
-              className="btn-press vip-gradient btn-shimmer mt-5 inline-flex items-center gap-1.5 rounded-2xl px-5 py-2.5 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(192,38,211,0.6)]"
+              className="btn-press vip-gradient mt-5 inline-flex items-center gap-1.5 rounded-2xl px-5 py-2.5 text-xs font-bold text-white shadow-sm"
             >
               <span>✨</span>
               <span>Go to Studio</span>
@@ -269,7 +269,7 @@ export default function HistoryPage() {
       {/* Preview Modal */}
       {previewItem && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
           onClick={() => setPreviewItem(null)}
         >
           <div
