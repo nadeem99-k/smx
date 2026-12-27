@@ -84,6 +84,7 @@ export async function POST(request) {
     );
 
     let historyItem = null;
+    let saveError = null;
     if (urls[0]) {
       try {
         historyItem = await saveHistoryImage({
@@ -93,6 +94,7 @@ export async function POST(request) {
           prompt,
         });
       } catch (saveErr) {
+        saveError = saveErr?.message || 'Could not persist image on server storage.';
         console.error('Failed to save image to history:', saveErr);
       }
     }
@@ -101,6 +103,8 @@ export async function POST(request) {
       success: true,
       images: urls,
       historyItem,
+      historySaved: Boolean(historyItem),
+      saveError,
       mode,
       model: usedModel,
     });

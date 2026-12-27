@@ -3,8 +3,8 @@ import {
   SESSION_COOKIE_NAME,
   createSessionToken,
   getSessionCookieOptions,
-  verifyCredentials,
 } from '@/lib/auth';
+import { verifyAdminLogin } from '@/lib/authStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,7 @@ export async function POST(request) {
       );
     }
 
-    if (!verifyCredentials(username, password)) {
+    if (!(await verifyAdminLogin(username, password))) {
       return NextResponse.json(
         { success: false, error: 'Invalid username or password.' },
         { status: 401 }

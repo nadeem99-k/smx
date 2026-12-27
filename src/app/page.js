@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
+import { deleteClientHistoryItem, saveClientHistoryItem } from '@/lib/clientHistory';
 
 const MODELS = [
   { id: 'agnes-image-2.5-flash', label: 'Best Quality' },
@@ -161,7 +162,32 @@ export default function HomePage() {
       }
 
       setResultUrl(firstImage);
-      setResultHistoryItem(data.historyItem || null);
+
+      const serverItem = data.historyItem || null;
+      let savedItem = serverItem;
+
+      try {
+        const localSaved = await saveClientHistoryItem({
+          id: serverItem?.id,
+          imageSource: serverItem?.imageUrl || firstImage,
+          fallbackImageSource: firstImage,
+          mode,
+          model: data.model || model,
+          prompt: prompt.trim(),
+          createdAt: serverItem?.createdAt,
+          serverSaved: Boolean(serverItem?.id),
+        });
+
+        if (!savedItem && localSaved) {
+          savedItem = { ...localSaved, storage: 'local' };
+        } else if (savedItem) {
+          savedItem = { ...savedItem, storage: 'server', hasLocalCopy: Boolean(localSaved) };
+        }
+      } catch (localSaveErr) {
+        console.warn('Skipped browser history copy:', localSaveErr?.message || localSaveErr);
+      }
+
+      setResultHistoryItem(savedItem);
     } catch (err) {
       setError({
         message: err?.message || 'Network error. Please try again.',
@@ -222,21 +248,25 @@ export default function HomePage() {
 
     setIsDeletingResult(true);
     try {
-      const res = await fetch(`/api/history/${resultHistoryItem.id}`, {
-        method: 'DELETE',
-      });
-      if (res.status === 401) {
-        router.replace('/login');
-        return;
-      }
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError({
-          message: data?.error || 'Failed to delete image from history.',
-          retryable: false,
+      if (resultHistoryItem.storage !== 'local') {
+        const res = await fetch(`/api/history/${resultHistoryItem.id}`, {
+          method: 'DELETE',
         });
-        return;
+        if (res.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setError({
+            message: data?.error || 'Failed to delete image from history.',
+            retryable: false,
+          });
+          return;
+        }
       }
+
+      await deleteClientHistoryItem(resultHistoryItem.id).catch(() => {});
       setResultUrl('');
       setResultHistoryItem(null);
     } catch {

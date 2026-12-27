@@ -2,8 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
+import {
+  deleteClientHistoryItem,
+  listClientHistoryItems,
+  mergeHistoryItems,
+} from '@/lib/clientHistory';
 
 const MODE_LABELS = {
   bikini: 'Bikini Mode',
@@ -32,34 +37,68 @@ export default function HistoryPage() {
   const [error, setError] = useState('');
   const [deletingId, setDeletingId] = useState('');
   const [previewItem, setPreviewItem] = useState(null);
+  const objectUrlsRef = useRef([]);
+
+  const revokeObjectUrls = useCallback(() => {
+    for (const url of objectUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    objectUrlsRef.current = [];
+  }, []);
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/history', { cache: 'no-store' });
-      if (res.status === 401) {
+      const [serverResult, localItems] = await Promise.all([
+        fetch('/api/history', { cache: 'no-store' })
+          .then(async (res) => {
+            if (res.status === 401) {
+              return { unauthorized: true, items: [] };
+            }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.success) {
+              return { error: data?.error || 'Failed to load server history.', items: [] };
+            }
+            return { items: Array.isArray(data.items) ? data.items : [] };
+          })
+          .catch(() => ({ error: 'Could not reach server history.', items: [] })),
+        listClientHistoryItems().catch(() => []),
+      ]);
+
+      if (serverResult.unauthorized) {
+        for (const item of localItems) {
+          if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
+        }
         router.replace('/login');
         return;
       }
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.success) {
-        setError(data?.error || 'Failed to load image history.');
-        return;
+
+      revokeObjectUrls();
+      const merged = mergeHistoryItems(serverResult.items, localItems);
+      objectUrlsRef.current = merged
+        .filter((item) => item.objectUrl)
+        .map((item) => item.objectUrl);
+
+      setItems(merged);
+      if (serverResult.error && merged.length === 0) {
+        setError(serverResult.error);
       }
-      setItems(Array.isArray(data.items) ? data.items : []);
     } catch {
       setError('Network error while loading history.');
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [revokeObjectUrls, router]);
 
   useEffect(() => {
     loadHistory();
-  }, [loadHistory]);
+    return () => revokeObjectUrls();
+  }, [loadHistory, revokeObjectUrls]);
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (itemToDelete) => {
+    const id = typeof itemToDelete === 'string' ? itemToDelete : itemToDelete?.id;
+    const isLocalOnly = itemToDelete?.storage === 'local' && !itemToDelete?.serverSaved;
     if (!id || deletingId) return;
     const confirmed = window.confirm('Delete this image from history permanently?');
     if (!confirmed) return;
@@ -67,16 +106,28 @@ export default function HistoryPage() {
     setDeletingId(id);
     setError('');
     try {
-      const res = await fetch(`/api/history/${id}`, { method: 'DELETE' });
-      if (res.status === 401) {
-        router.replace('/login');
-        return;
+      if (!isLocalOnly) {
+        const res = await fetch(`/api/history/${id}`, { method: 'DELETE' });
+        if (res.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok && res.status !== 404) {
+          setError(data?.error || 'Failed to delete image.');
+          return;
+        }
       }
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.success) {
-        setError(data?.error || 'Failed to delete image.');
-        return;
+
+      await deleteClientHistoryItem(id).catch(() => {});
+
+      if (itemToDelete?.objectUrl) {
+        URL.revokeObjectURL(itemToDelete.objectUrl);
+        objectUrlsRef.current = objectUrlsRef.current.filter(
+          (url) => url !== itemToDelete.objectUrl
+        );
       }
+
       setItems((prev) => prev.filter((item) => item.id !== id));
       if (previewItem?.id === id) setPreviewItem(null);
     } catch {
@@ -175,14 +226,14 @@ export default function HistoryPage() {
                   <div className="mt-auto grid grid-cols-2 gap-2">
                     <a
                       href={item.downloadUrl}
-                      download
+                      download={item.filename || `bra-${item.mode || 'image'}.png`}
                       className="flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 transition hover:bg-slate-100"
                     >
                       Download
                     </a>
                     <button
                       type="button"
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => handleDelete(item)}
                       disabled={deletingId === item.id}
                       className="flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
                     >
@@ -238,14 +289,14 @@ export default function HistoryPage() {
               <div className="flex items-center gap-2">
                 <a
                   href={previewItem.downloadUrl}
-                  download
+                  download={previewItem.filename || `bra-${previewItem.mode || 'image'}.png`}
                   className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
                 >
                   Download
                 </a>
                 <button
                   type="button"
-                  onClick={() => handleDelete(previewItem.id)}
+                  onClick={() => handleDelete(previewItem)}
                   disabled={deletingId === previewItem.id}
                   className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
                 >
