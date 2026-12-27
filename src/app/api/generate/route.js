@@ -86,7 +86,19 @@ export async function POST(request) {
     let historyItem = null;
     let historyDataUri = null;
     let saveError = null;
+    const isServerless = Boolean(
+      process.env.VERCEL ||
+        process.env.AWS_LAMBDA_FUNCTION_NAME ||
+        process.env.NETLIFY
+    );
+
     if (urls[0]) {
+      // On serverless deployments (Vercel/Netlify/Lambda), the filesystem is ephemeral
+      // across instances — always return a fallback data URI (up to 4MB) so the browser
+      // saves the exact image permanently in IndexedDB with zero extra fetch/CORS failure.
+      let cachedBuffer = null;
+      let cachedMime = null;
+
       try {
         historyItem = await saveHistoryImage({
           imageSource: urls[0],
@@ -97,16 +109,18 @@ export async function POST(request) {
       } catch (saveErr) {
         saveError = saveErr?.message || 'Could not persist image on server storage.';
         console.error('Failed to save image to server history:', saveErr);
+      }
 
-        // Serverless / read-only FS fallback (e.g. Vercel): return bytes to browser IndexedDB
-        // so the browser can save the image permanently with zero CORS issues.
+      if (!historyItem || isServerless) {
         try {
           if (urls[0].startsWith('data:')) {
             historyDataUri = urls[0];
           } else {
-            const { buffer, mimeType } = await fetchImageBuffer(urls[0]);
-            if (buffer.length <= 2.8 * 1024 * 1024) {
-              historyDataUri = `data:${mimeType};base64,${buffer.toString('base64')}`;
+            const fetched = await fetchImageBuffer(urls[0]);
+            cachedBuffer = fetched.buffer;
+            cachedMime = fetched.mimeType;
+            if (cachedBuffer.length <= 4 * 1024 * 1024) {
+              historyDataUri = `data:${cachedMime};base64,${cachedBuffer.toString('base64')}`;
             }
           }
         } catch (fallbackErr) {

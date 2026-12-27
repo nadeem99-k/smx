@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
+import StudioResultCard from '@/components/StudioResultCard';
+import GenerationProgressCard from '@/components/GenerationProgressCard';
 import {
   ArrowRightIcon,
   CheckIcon,
 } from '@/components/Icons';
-import { deleteClientHistoryItem, saveClientHistoryItem } from '@/lib/clientHistory';
+import { deleteClientHistoryItem, saveGeneratedToHistory } from '@/lib/clientHistory';
 
 const MODELS = [
   { id: 'agnes-image-2.5-flash', label: 'Best Quality', badge: '👑' },
@@ -171,32 +173,13 @@ export default function HomePage() {
 
       setResultUrl(firstImage);
 
-      const serverItem = data.historyItem || null;
-      let savedItem = serverItem;
-
-      try {
-        const proxyFallback = firstImage.startsWith('http')
-          ? `/api/history/proxy?url=${encodeURIComponent(firstImage)}`
-          : firstImage;
-        const localSaved = await saveClientHistoryItem({
-          id: serverItem?.id,
-          imageSource: serverItem?.imageUrl || data.historyDataUri || proxyFallback,
-          fallbackImageSource: firstImage,
-          mode,
-          model: data.model || model,
-          prompt: prompt.trim(),
-          createdAt: serverItem?.createdAt,
-          serverSaved: Boolean(serverItem?.id),
-        });
-
-        if (!savedItem && localSaved) {
-          savedItem = { ...localSaved, storage: 'local' };
-        } else if (savedItem) {
-          savedItem = { ...savedItem, storage: 'server', hasLocalCopy: Boolean(localSaved) };
-        }
-      } catch (localSaveErr) {
-        console.warn('Skipped browser history copy:', localSaveErr?.message || localSaveErr);
-      }
+      const savedItem = await saveGeneratedToHistory({
+        data,
+        firstImage,
+        mode,
+        model,
+        prompt: prompt.trim(),
+      });
 
       setResultHistoryItem(savedItem);
     } catch (err) {
@@ -513,9 +496,17 @@ export default function HomePage() {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder={activeMode.placeholder}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+            className="vip-input w-full rounded-2xl border border-slate-200/90 bg-white/85 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
           />
         </section>
+
+        {/* Live Generation Progress */}
+        <GenerationProgressCard
+          isGenerating={isGenerating}
+          elapsedSec={elapsedSec}
+          label={`Running ${activeMode.title}`}
+          sticker={activeMode.sticker}
+        />
 
         {/* 5. Generate Button */}
         <button
@@ -556,55 +547,14 @@ export default function HomePage() {
         )}
 
         {/* 6. Result Viewer */}
-        {resultUrl && (
-          <section className="animate-fade-up space-y-3 border-t border-slate-200/70 pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">Generated Result</h2>
-                {resultHistoryItem && (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-emerald-700">
-                    <CheckIcon className="h-3.5 w-3.5" />
-                    <span>
-                      Saved automatically to{' '}
-                      <Link href="/history" className="font-semibold underline underline-offset-2 hover:text-emerald-900">
-                        History
-                      </Link>
-                    </span>
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleDownload}
-                  className="btn-press rounded-xl border border-violet-200 bg-violet-50/90 px-3.5 py-2 text-xs font-semibold text-violet-900 shadow-xs hover:bg-violet-100"
-                >
-                  Download Image
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteResult}
-                  disabled={isDeletingResult}
-                  className="btn-press rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
-                >
-                  {isDeletingResult ? 'Deleting...' : 'Delete Image'}
-                </button>
-              </div>
-            </div>
-
-            <div className="animate-pop-in relative flex justify-center overflow-hidden rounded-3xl border border-violet-200/70 bg-gradient-to-br from-white via-violet-50/40 to-rose-50/40 p-3 shadow-sm">
-              <span className="vip-gradient absolute top-3.5 left-3.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
-                ✨ Result
-              </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={resultUrl}
-                alt="Generated result"
-                className="max-h-[32rem] w-auto rounded-xl object-contain shadow-sm"
-              />
-            </div>
-          </section>
-        )}
+        <StudioResultCard
+          resultUrl={resultUrl}
+          originalUrl={previewUrl}
+          historyItem={resultHistoryItem}
+          isDeleting={isDeletingResult}
+          onDownload={handleDownload}
+          onDelete={handleDeleteResult}
+        />
       </div>
     </main>
   );

@@ -57,40 +57,55 @@ function dataUriToBlob(dataUri) {
   return new Blob([bytes], { type: mimeType });
 }
 
-async function imageSourceToBlob(imageSource, fallbackSource) {
-  if (typeof imageSource !== 'string' || !imageSource.trim()) {
+async function fetchAsValidBlob(source) {
+  if (typeof source !== 'string' || !source.trim()) {
+    throw new Error('Empty image source.');
+  }
+
+  if (source.startsWith('data:')) {
+    const blob = dataUriToBlob(source);
+    if (!blob || blob.size === 0) throw new Error('Empty data URI image.');
+    return blob;
+  }
+
+  const response = await fetch(source, { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error(`Failed to read image (${response.status}).`);
+  }
+  const blob = await response.blob();
+  if (!blob || blob.size === 0) {
+    throw new Error('Fetched image blob is empty.');
+  }
+  if (blob.type && !blob.type.startsWith('image/') && blob.type !== 'application/octet-stream') {
+    throw new Error(`Unexpected content type: ${blob.type}`);
+  }
+  return blob;
+}
+
+async function imageSourceToBlob(imageSource, fallbackSource, extraSources = []) {
+  const candidates = [imageSource, fallbackSource, ...(Array.isArray(extraSources) ? extraSources : [])]
+    .filter((src, idx, arr) => typeof src === 'string' && src.trim() && arr.indexOf(src) === idx);
+
+  if (candidates.length === 0) {
     throw new Error('Invalid image source.');
   }
 
-  if (imageSource.startsWith('data:')) {
-    return dataUriToBlob(imageSource);
-  }
-
-  try {
-    const response = await fetch(imageSource);
-    if (!response.ok) {
-      throw new Error(`Failed to read generated image (${response.status}).`);
+  let lastErr = null;
+  for (const src of candidates) {
+    try {
+      return await fetchAsValidBlob(src);
+    } catch (err) {
+      lastErr = err;
     }
-    return await response.blob();
-  } catch (err) {
-    if (fallbackSource && fallbackSource !== imageSource) {
-      if (fallbackSource.startsWith('data:')) {
-        return dataUriToBlob(fallbackSource);
-      }
-      const fallbackRes = await fetch(fallbackSource);
-      if (!fallbackRes.ok) {
-        throw new Error(`Failed to read generated image (${fallbackRes.status}).`);
-      }
-      return await fallbackRes.blob();
-    }
-    throw err;
   }
+  throw lastErr || new Error('Could not save generated image.');
 }
 
 export async function saveClientHistoryItem({
   id,
   imageSource,
   fallbackImageSource,
+  extraSources = [],
   mode,
   model,
   prompt,
@@ -99,8 +114,9 @@ export async function saveClientHistoryItem({
 }) {
   if (!isBrowser()) return null;
 
-  const blob = await imageSourceToBlob(imageSource, fallbackImageSource);
-  const mimeType = blob.type || 'image/png';
+  const blob = await imageSourceToBlob(imageSource, fallbackImageSource, extraSources);
+  const mimeType =
+    blob.type && blob.type.startsWith('image/') ? blob.type : 'image/png';
   const ext = MIME_TO_EXT[mimeType.toLowerCase()] || 'png';
   const itemId = id || generateId();
   const record = {
@@ -143,6 +159,51 @@ export async function saveClientHistoryItem({
     serverSaved: record.serverSaved,
     storage: 'local',
   };
+}
+
+/**
+ * Bulletproof helper used by Studio, Outfits, and Mask/Emoji pages.
+ * Tries data URI -> server image URL -> same-origin proxy -> raw URL
+ * so history saving works reliably on localhost AND serverless deploys (Vercel/Netlify).
+ */
+export async function saveGeneratedToHistory({
+  data,
+  firstImage,
+  mode,
+  model,
+  prompt,
+}) {
+  const serverItem = data?.historyItem || null;
+  let savedItem = serverItem;
+
+  const proxyUrl =
+    typeof firstImage === 'string' && firstImage.startsWith('http')
+      ? `/api/history/proxy?url=${encodeURIComponent(firstImage)}`
+      : null;
+
+  try {
+    const localSaved = await saveClientHistoryItem({
+      id: serverItem?.id,
+      imageSource: data?.historyDataUri || serverItem?.imageUrl || proxyUrl || firstImage,
+      fallbackImageSource: proxyUrl || serverItem?.imageUrl || firstImage,
+      extraSources: [serverItem?.imageUrl, proxyUrl, firstImage],
+      mode,
+      model: data?.model || model,
+      prompt: String(prompt || '').trim(),
+      createdAt: serverItem?.createdAt,
+      serverSaved: Boolean(serverItem?.id),
+    });
+
+    if (localSaved) {
+      savedItem = savedItem
+        ? { ...savedItem, storage: 'server', hasLocalCopy: true }
+        : { ...localSaved, storage: 'local' };
+    }
+  } catch (err) {
+    console.warn('Browser history save failed:', err?.message || err);
+  }
+
+  return savedItem;
 }
 
 export async function listClientHistoryItems() {

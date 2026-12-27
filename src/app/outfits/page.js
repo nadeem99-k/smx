@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import PhotoUploadBox from '@/components/PhotoUploadBox';
 import StudioResultCard from '@/components/StudioResultCard';
+import GenerationProgressCard from '@/components/GenerationProgressCard';
 import {
   AlertIcon,
   BoltIcon,
@@ -15,7 +16,7 @@ import {
   SparklesIcon,
   WandIcon,
 } from '@/components/Icons';
-import { deleteClientHistoryItem, saveClientHistoryItem } from '@/lib/clientHistory';
+import { deleteClientHistoryItem, saveGeneratedToHistory } from '@/lib/clientHistory';
 import {
   OUTFIT_CATEGORIES,
   OUTFIT_OPTIONS,
@@ -35,6 +36,7 @@ export default function EditOutfitsPage() {
   const [model, setModel] = useState(QUALITY_MODELS[0].id);
   const [isOutfitPanelOpen, setIsOutfitPanelOpen] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedOutfitId, setSelectedOutfitId] = useState(OUTFIT_OPTIONS[0].id);
   const [customStyle, setCustomStyle] = useState('');
 
@@ -55,9 +57,18 @@ export default function EditOutfitsPage() {
     OUTFIT_OPTIONS.find((item) => item.id === selectedOutfitId) || OUTFIT_OPTIONS[0];
 
   const visibleOutfits = useMemo(() => {
-    if (selectedCategory === 'all') return OUTFIT_OPTIONS;
-    return OUTFIT_OPTIONS.filter((item) => item.category === selectedCategory);
-  }, [selectedCategory]);
+    const q = searchQuery.trim().toLowerCase();
+    return OUTFIT_OPTIONS.filter((item) => {
+      const catMatch = selectedCategory === 'all' || item.category === selectedCategory;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.desc.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
+      );
+    });
+  }, [selectedCategory, searchQuery]);
 
   useEffect(() => {
     return () => {
@@ -173,32 +184,13 @@ export default function EditOutfitsPage() {
 
       setResultUrl(firstImage);
 
-      const serverItem = data.historyItem || null;
-      let savedItem = serverItem;
-
-      try {
-        const proxyFallback = firstImage.startsWith('http')
-          ? `/api/history/proxy?url=${encodeURIComponent(firstImage)}`
-          : firstImage;
-        const localSaved = await saveClientHistoryItem({
-          id: serverItem?.id,
-          imageSource: serverItem?.imageUrl || data.historyDataUri || proxyFallback,
-          fallbackImageSource: firstImage,
-          mode: 'outfit',
-          model: data.model || model,
-          prompt: `${selectedOutfit.name}${extra ? ` · ${extra}` : ''}`,
-          createdAt: serverItem?.createdAt,
-          serverSaved: Boolean(serverItem?.id),
-        });
-
-        if (!savedItem && localSaved) {
-          savedItem = { ...localSaved, storage: 'local' };
-        } else if (savedItem) {
-          savedItem = { ...savedItem, storage: 'server', hasLocalCopy: Boolean(localSaved) };
-        }
-      } catch (localSaveErr) {
-        console.warn('Skipped browser history copy:', localSaveErr?.message || localSaveErr);
-      }
+      const savedItem = await saveGeneratedToHistory({
+        data,
+        firstImage,
+        mode: 'outfit',
+        model,
+        prompt: `${selectedOutfit.name}${extra ? ` · ${extra}` : ''}`,
+      });
 
       setResultHistoryItem(savedItem);
     } catch (err) {
@@ -379,6 +371,29 @@ export default function EditOutfitsPage() {
 
           {isOutfitPanelOpen && (
             <div className="animate-panel-in space-y-3.5 rounded-3xl border border-violet-200/60 bg-white/60 p-3 shadow-inner sm:p-4">
+              {/* Search Bar */}
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400">
+                  🔍
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search outfit (e.g. lehnga, saree, jeans, bridal)..."
+                  className="vip-input w-full rounded-2xl border border-slate-200/90 bg-white/95 py-2.5 pr-16 pl-9 text-xs font-medium text-slate-900 placeholder:text-slate-400 sm:text-sm"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute inset-y-1.5 right-1.5 rounded-xl bg-slate-100 px-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-200"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
               {/* Category Filter Pills */}
               <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
                 {OUTFIT_CATEGORIES.map((cat) => {
@@ -402,7 +417,22 @@ export default function EditOutfitsPage() {
               </div>
 
               {/* Responsive Outfits Grid */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+              {visibleOutfits.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 py-8 text-center">
+                  <p className="text-sm font-semibold text-slate-700">No matching outfits</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedCategory('all');
+                    }}
+                    className="mt-2 rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-200"
+                  >
+                    Reset filters
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
                 {visibleOutfits.map((outfit) => {
                   const selected = outfit.id === selectedOutfitId;
                   return (
@@ -447,7 +477,8 @@ export default function EditOutfitsPage() {
                     </button>
                   );
                 })}
-              </div>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -467,9 +498,17 @@ export default function EditOutfitsPage() {
             value={customStyle}
             onChange={(e) => setCustomStyle(e.target.value)}
             placeholder="e.g. red silk with golden embroidery, soft daylight"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+            className="vip-input w-full rounded-2xl border border-slate-200/90 bg-white/85 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
           />
         </section>
+
+        {/* Live Generation Progress */}
+        <GenerationProgressCard
+          isGenerating={isGenerating}
+          elapsedSec={elapsedSec}
+          label={`Tailoring ${selectedOutfit.name}`}
+          sticker={selectedOutfit.sticker}
+        />
 
         {/* 5. Generate Button */}
         <button

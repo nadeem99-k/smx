@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import PhotoUploadBox from '@/components/PhotoUploadBox';
 import StudioResultCard from '@/components/StudioResultCard';
+import GenerationProgressCard from '@/components/GenerationProgressCard';
 import {
   AlertIcon,
   BoltIcon,
@@ -19,7 +20,7 @@ import {
   TypeIcon,
   WandIcon,
 } from '@/components/Icons';
-import { deleteClientHistoryItem, saveClientHistoryItem } from '@/lib/clientHistory';
+import { deleteClientHistoryItem, saveGeneratedToHistory } from '@/lib/clientHistory';
 import { EMOJI_REMOVE_PRESETS, QUALITY_MODELS } from '@/lib/toolsConfig';
 
 const MODEL_ICONS = {
@@ -175,32 +176,13 @@ export default function EmojiRemovePage() {
 
       setResultUrl(firstImage);
 
-      const serverItem = data.historyItem || null;
-      let savedItem = serverItem;
-
-      try {
-        const proxyFallback = firstImage.startsWith('http')
-          ? `/api/history/proxy?url=${encodeURIComponent(firstImage)}`
-          : firstImage;
-        const localSaved = await saveClientHistoryItem({
-          id: serverItem?.id,
-          imageSource: serverItem?.imageUrl || data.historyDataUri || proxyFallback,
-          fallbackImageSource: firstImage,
-          mode: 'emoji_remove',
-          model: data.model || model,
-          prompt: `${selectedPreset.label}${extra ? ` · ${extra}` : ''}`,
-          createdAt: serverItem?.createdAt,
-          serverSaved: Boolean(serverItem?.id),
-        });
-
-        if (!savedItem && localSaved) {
-          savedItem = { ...localSaved, storage: 'local' };
-        } else if (savedItem) {
-          savedItem = { ...savedItem, storage: 'server', hasLocalCopy: Boolean(localSaved) };
-        }
-      } catch (localSaveErr) {
-        console.warn('Skipped browser history copy:', localSaveErr?.message || localSaveErr);
-      }
+      const savedItem = await saveGeneratedToHistory({
+        data,
+        firstImage,
+        mode: 'emoji_remove',
+        model,
+        prompt: `${selectedPreset.label}${extra ? ` · ${extra}` : ''}`,
+      });
 
       setResultHistoryItem(savedItem);
     } catch (err) {
@@ -419,9 +401,17 @@ export default function EmojiRemovePage() {
             value={customNote}
             onChange={(e) => setCustomNote(e.target.value)}
             placeholder="e.g. remove heart emoji on face, keep natural smile"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+            className="vip-input w-full rounded-2xl border border-slate-200/90 bg-white/85 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
           />
         </section>
+
+        {/* Live Generation Progress */}
+        <GenerationProgressCard
+          isGenerating={isGenerating}
+          elapsedSec={elapsedSec}
+          label={`Removing ${selectedPreset.label}`}
+          sticker={selectedPreset.sticker}
+        />
 
         {/* 5. Generate Button */}
         <button

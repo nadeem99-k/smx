@@ -45,15 +45,21 @@ export default function Navbar() {
           </div>
         </Link>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={loggingOut}
-          className="btn-press inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-200/80 bg-rose-50/90 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
-        >
-          <LogOutIcon className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{loggingOut ? 'Logging out...' : 'Logout'}</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 sm:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Ready
+          </span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="btn-press inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-200/80 bg-rose-50/90 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+          >
+            <LogOutIcon className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{loggingOut ? 'Logging out...' : 'Logout'}</span>
+          </button>
+        </div>
       </div>
 
       <nav
