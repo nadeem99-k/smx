@@ -99,9 +99,13 @@ export async function listHistoryItems() {
   return items.map(formatHistoryItem);
 }
 
+export async function fetchImageBuffer(imageSource) {
+  return imageSourceToBuffer(imageSource);
+}
+
 export async function saveHistoryImage({ imageSource, mode, model, prompt }) {
-  await ensureStorage();
   const { buffer, mimeType, ext } = await imageSourceToBuffer(imageSource);
+  await ensureStorage();
 
   const id = randomUUID();
   const filename = `${id}.${ext}`;

@@ -129,23 +129,23 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <div className="vip-glass animate-fade-up rounded-3xl border border-white/80 p-6 shadow-[0_20px_55px_-24px_rgba(124,58,237,0.35)] sm:p-8">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 text-lg font-bold tracking-wider text-white">
+          <div className="vip-gradient animate-float mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl text-base font-extrabold tracking-wider text-white shadow-[0_12px_26px_-8px_rgba(192,38,211,0.6)]">
             BRA
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="bg-gradient-to-r from-slate-900 via-violet-800 to-rose-600 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
             {view === 'login' ? 'Admin Login' : 'Reset Password'}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {view === 'login'
-              ? 'Sign in to access BRA Studio'
+              ? 'Sign in to access BRA VIP Studio ✨'
               : 'Enter your username and recovery code to set a new password'}
           </p>
         </div>
 
         {view === 'login' ? (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="animate-panel-in space-y-4">
             <div>
               <label
                 htmlFor="username"
@@ -210,7 +210,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="btn-press btn-shimmer vip-gradient flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgba(192,38,211,0.65)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading ? (
                 <>
@@ -218,12 +218,12 @@ export default function LoginPage() {
                   <span>Signing in...</span>
                 </>
               ) : (
-                <span>Login</span>
+                <span>🔐 Login</span>
               )}
             </button>
           </form>
         ) : (
-          <form onSubmit={handleResetPassword} className="space-y-4">
+          <form onSubmit={handleResetPassword} className="animate-panel-in space-y-4">
             {!resetConfigured && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
                 Password reset needs <code className="font-semibold">PASSWORD_RESET_CODE</code> set
@@ -323,7 +323,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="btn-press btn-shimmer vip-gradient flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgba(192,38,211,0.65)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading ? (
                 <>
@@ -331,14 +331,14 @@ export default function LoginPage() {
                   <span>Resetting...</span>
                 </>
               ) : (
-                <span>Reset Password</span>
+                <span>🔑 Reset Password</span>
               )}
             </button>
 
             <button
               type="button"
               onClick={backToLogin}
-              className="w-full rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className="btn-press w-full rounded-2xl border border-slate-200 bg-white/85 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-white"
             >
               Back to Login
             </button>

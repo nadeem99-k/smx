@@ -4,24 +4,32 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+} from '@/components/Icons';
 import { deleteClientHistoryItem, saveClientHistoryItem } from '@/lib/clientHistory';
 
 const MODELS = [
-  { id: 'agnes-image-2.5-flash', label: 'Best Quality' },
-  { id: 'agnes-image-2.1-flash', label: 'Balanced' },
-  { id: 'agnes-image-2.0-flash', label: 'Fast' },
+  { id: 'agnes-image-2.5-flash', label: 'Best Quality', badge: '👑' },
+  { id: 'agnes-image-2.1-flash', label: 'Balanced', badge: '⚡' },
+  { id: 'agnes-image-2.0-flash', label: 'Fast', badge: '🚀' },
 ];
 
 const MODES = [
   {
     id: 'bikini',
     title: 'Bikini Mode',
+    sticker: '👙',
+    accent: 'from-rose-500/15 to-amber-400/15 border-rose-200/80',
     desc: 'Classic two-piece swimwear style edit.',
     placeholder: 'e.g. red bikini, soft daylight',
   },
   {
     id: 'enhance',
     title: 'NUDE Mode',
+    sticker: '✨',
+    accent: 'from-violet-500/15 to-fuchsia-400/15 border-violet-200/80',
     desc: 'HD remaster & enhancement of the original photo.',
     placeholder: 'e.g. soft lighting, cinematic color grading',
   },
@@ -167,9 +175,12 @@ export default function HomePage() {
       let savedItem = serverItem;
 
       try {
+        const proxyFallback = firstImage.startsWith('http')
+          ? `/api/history/proxy?url=${encodeURIComponent(firstImage)}`
+          : firstImage;
         const localSaved = await saveClientHistoryItem({
           id: serverItem?.id,
-          imageSource: serverItem?.imageUrl || firstImage,
+          imageSource: serverItem?.imageUrl || data.historyDataUri || proxyFallback,
           fallbackImageSource: firstImage,
           mode,
           model: data.model || model,
@@ -283,7 +294,64 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 py-6 sm:px-6 sm:py-10">
       <Navbar />
 
-      <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+      <div className="vip-glass animate-fade-up space-y-6 rounded-3xl border border-white/80 p-4 shadow-[0_18px_50px_-24px_rgba(124,58,237,0.28)] sm:p-6">
+        {/* Top Featured AI Tools */}
+        <section>
+          <div className="mb-2.5 flex items-center justify-between">
+            <label className="block text-xs font-semibold tracking-wider text-slate-500 uppercase">
+              Featured Tools
+            </label>
+            <span className="rounded-full bg-violet-100/80 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-violet-700 uppercase">
+              Tap to open
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Link
+              href="/outfits"
+              className="card-lift group flex items-center gap-3.5 rounded-2xl border border-rose-200/80 bg-gradient-to-br from-rose-50/90 via-white to-violet-50/90 p-3.5 shadow-xs hover:border-violet-300"
+            >
+              <span className="sticker-pop vip-gradient flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl shadow-[0_8px_20px_-8px_rgba(192,38,211,0.55)]">
+                👗
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-bold text-slate-900">Edit Outfits</span>
+                  <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                    24+ Styles
+                  </span>
+                </div>
+                <span className="mt-0.5 block truncate text-xs text-slate-600">
+                  Short lehnga, Shalwar kameez, Saaree &amp; more
+                </span>
+              </div>
+              <ArrowRightIcon className="h-4 w-4 shrink-0 text-violet-400 transition group-hover:translate-x-0.5 group-hover:text-violet-700" />
+            </Link>
+
+            <Link
+              href="/emoji-remove"
+              className="card-lift group flex items-center gap-3.5 rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50/90 via-white to-fuchsia-50/90 p-3.5 shadow-xs hover:border-violet-300"
+            >
+              <span className="sticker-pop vip-gradient flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl shadow-[0_8px_20px_-8px_rgba(192,38,211,0.55)]">
+                🧼
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-bold text-slate-900">Mask / Emoji Remove</span>
+                  <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-700">
+                    Instant
+                  </span>
+                </div>
+                <span className="mt-0.5 block truncate text-xs text-slate-600">
+                  Face emoji, mask, text, blur box &amp; shades
+                </span>
+              </div>
+              <ArrowRightIcon className="h-4 w-4 shrink-0 text-violet-400 transition group-hover:translate-x-0.5 group-hover:text-violet-700" />
+            </Link>
+          </div>
+        </section>
+
+        <div className="border-t border-slate-200/60" />
+
         {/* 1. Quality Selector */}
         <section>
           <label className="mb-2 block text-xs font-semibold tracking-wider text-slate-500 uppercase">
@@ -297,13 +365,14 @@ export default function HomePage() {
                   key={m.id}
                   type="button"
                   onClick={() => setModel(m.id)}
-                  className={`rounded-full px-3.5 py-2 text-sm font-medium transition ${
+                  className={`btn-press inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold sm:text-sm ${
                     selected
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      ? 'vip-gradient text-white shadow-[0_8px_20px_-8px_rgba(192,38,211,0.6)]'
+                      : 'border border-white/90 bg-white/80 text-slate-700 shadow-xs hover:border-violet-200 hover:bg-white'
                   }`}
                 >
-                  {m.label}
+                  <span>{m.badge}</span>
+                  <span>{m.label}</span>
                 </button>
               );
             })}
@@ -323,16 +392,36 @@ export default function HomePage() {
                   key={m.id}
                   type="button"
                   onClick={() => setMode(m.id)}
-                  className={`flex flex-col items-start rounded-xl border p-4 text-left transition ${
+                  className={`card-lift group flex flex-col items-start rounded-2xl border p-4 text-left ${
                     selected
-                      ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                      : 'border-slate-200 bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-50'
+                      ? 'vip-gradient border-transparent text-white shadow-[0_12px_26px_-10px_rgba(192,38,211,0.65)]'
+                      : `bg-gradient-to-br ${m.accent} bg-white/95 text-slate-900 hover:border-violet-300`
                   }`}
                 >
-                  <span className="text-sm font-semibold">{m.title}</span>
+                  <div className="flex w-full items-start justify-between gap-2">
+                    <span
+                      className={`sticker-pop flex h-10 w-10 items-center justify-center rounded-xl text-xl shadow-xs ${
+                        selected
+                          ? 'bg-white/20 backdrop-blur-xs'
+                          : 'bg-white/90 ring-1 ring-white'
+                      }`}
+                    >
+                      {m.sticker}
+                    </span>
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+                        selected
+                          ? 'animate-pop-in bg-white text-fuchsia-700 shadow-xs'
+                          : 'border border-slate-300/70 bg-white/70 text-transparent'
+                      }`}
+                    >
+                      <CheckIcon className="h-3 w-3" />
+                    </span>
+                  </div>
+                  <span className="mt-2.5 text-sm font-bold">{m.title}</span>
                   <span
                     className={`mt-1 text-xs leading-relaxed ${
-                      selected ? 'text-slate-300' : 'text-slate-500'
+                      selected ? 'text-white/85' : 'text-slate-600'
                     }`}
                   >
                     {m.desc}
@@ -433,7 +522,9 @@ export default function HomePage() {
           type="button"
           onClick={handleGenerate}
           disabled={!file || isGenerating}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className={`btn-press btn-shimmer flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgba(192,38,211,0.65)] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:bg-none disabled:shadow-none ${
+            !file || isGenerating ? '' : 'vip-gradient'
+          } ${isGenerating ? 'vip-gradient animate-pulse-glow' : ''}`}
         >
           {isGenerating ? (
             <>
@@ -441,7 +532,10 @@ export default function HomePage() {
               <span>Generating... {elapsedSec.toFixed(1)}s</span>
             </>
           ) : (
-            <span>Generate with {activeMode.title}</span>
+            <>
+              <span className="text-base leading-none">{activeMode.sticker}</span>
+              <span>Generate with {activeMode.title}</span>
+            </>
           )}
         </button>
 
@@ -463,16 +557,19 @@ export default function HomePage() {
 
         {/* 6. Result Viewer */}
         {resultUrl && (
-          <section className="space-y-3 border-t border-slate-100 pt-5">
+          <section className="animate-fade-up space-y-3 border-t border-slate-200/70 pt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">Generated Result</h2>
                 {resultHistoryItem && (
-                  <p className="text-xs text-slate-500">
-                    Saved automatically to{' '}
-                    <Link href="/history" className="font-medium text-slate-900 underline underline-offset-2">
-                      History
-                    </Link>
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-emerald-700">
+                    <CheckIcon className="h-3.5 w-3.5" />
+                    <span>
+                      Saved automatically to{' '}
+                      <Link href="/history" className="font-semibold underline underline-offset-2 hover:text-emerald-900">
+                        History
+                      </Link>
+                    </span>
                   </p>
                 )}
               </div>
@@ -480,7 +577,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-xs transition hover:bg-slate-50"
+                  className="btn-press rounded-xl border border-violet-200 bg-violet-50/90 px-3.5 py-2 text-xs font-semibold text-violet-900 shadow-xs hover:bg-violet-100"
                 >
                   Download Image
                 </button>
@@ -488,19 +585,22 @@ export default function HomePage() {
                   type="button"
                   onClick={handleDeleteResult}
                   disabled={isDeletingResult}
-                  className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
+                  className="btn-press rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
                 >
                   {isDeletingResult ? 'Deleting...' : 'Delete Image'}
                 </button>
               </div>
             </div>
 
-            <div className="flex justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="animate-pop-in relative flex justify-center overflow-hidden rounded-3xl border border-violet-200/70 bg-gradient-to-br from-white via-violet-50/40 to-rose-50/40 p-3 shadow-sm">
+              <span className="vip-gradient absolute top-3.5 left-3.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
+                ✨ Result
+              </span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={resultUrl}
                 alt="Generated result"
-                className="max-h-[32rem] w-auto rounded-lg object-contain shadow-xs"
+                className="max-h-[32rem] w-auto rounded-xl object-contain shadow-sm"
               />
             </div>
           </section>

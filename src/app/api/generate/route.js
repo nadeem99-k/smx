@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ALLOWED_MODELS, DEFAULT_MODEL, generateImage } from '@/lib/agnes';
-import { saveHistoryImage } from '@/lib/history';
+import { fetchImageBuffer, saveHistoryImage } from '@/lib/history';
 import { ALLOWED_MODES } from '@/lib/prompts';
 
 export const maxDuration = 300;
@@ -84,6 +84,7 @@ export async function POST(request) {
     );
 
     let historyItem = null;
+    let historyDataUri = null;
     let saveError = null;
     if (urls[0]) {
       try {
@@ -95,7 +96,22 @@ export async function POST(request) {
         });
       } catch (saveErr) {
         saveError = saveErr?.message || 'Could not persist image on server storage.';
-        console.error('Failed to save image to history:', saveErr);
+        console.error('Failed to save image to server history:', saveErr);
+
+        // Serverless / read-only FS fallback (e.g. Vercel): return bytes to browser IndexedDB
+        // so the browser can save the image permanently with zero CORS issues.
+        try {
+          if (urls[0].startsWith('data:')) {
+            historyDataUri = urls[0];
+          } else {
+            const { buffer, mimeType } = await fetchImageBuffer(urls[0]);
+            if (buffer.length <= 2.8 * 1024 * 1024) {
+              historyDataUri = `data:${mimeType};base64,${buffer.toString('base64')}`;
+            }
+          }
+        } catch (fallbackErr) {
+          console.error('Failed to build history fallback data URI:', fallbackErr);
+        }
       }
     }
 
@@ -103,6 +119,7 @@ export async function POST(request) {
       success: true,
       images: urls,
       historyItem,
+      historyDataUri,
       historySaved: Boolean(historyItem),
       saveError,
       mode,

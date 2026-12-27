@@ -4,15 +4,19 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
+import { DownloadIcon, RotateCcwIcon, TrashIcon } from '@/components/Icons';
 import {
   deleteClientHistoryItem,
   listClientHistoryItems,
   mergeHistoryItems,
 } from '@/lib/clientHistory';
+import { MODE_LABELS } from '@/lib/prompts';
 
-const MODE_LABELS = {
-  bikini: 'Bikini Mode',
-  enhance: 'NUDE Mode',
+const MODE_STICKERS = {
+  bikini: '👙',
+  enhance: '✨',
+  outfit: '👗',
+  emoji_remove: '🧼',
 };
 
 function formatDate(isoString) {
@@ -138,49 +142,61 @@ export default function HistoryPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-5 sm:px-6 sm:py-10">
       <Navbar />
 
-      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Images History</h2>
-            <p className="text-xs text-slate-500">
-              {items.length} saved {items.length === 1 ? 'image' : 'images'}
-            </p>
+      <div className="vip-glass animate-fade-up space-y-5 rounded-3xl border border-white/80 p-4 shadow-[0_18px_50px_-24px_rgba(124,58,237,0.28)] sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 pb-4">
+          <div className="flex items-center gap-3">
+            <span className="vip-gradient flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl shadow-[0_10px_24px_-8px_rgba(192,38,211,0.55)]">
+              🖼️
+            </span>
+            <div>
+              <h2 className="bg-gradient-to-r from-slate-900 via-violet-800 to-rose-600 bg-clip-text text-lg font-bold text-transparent sm:text-xl">
+                Images History
+              </h2>
+              <p className="text-xs font-medium text-slate-500">
+                {items.length} saved {items.length === 1 ? 'image' : 'images'}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={loadHistory}
             disabled={loading}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+            className="btn-press inline-flex items-center gap-1.5 rounded-xl border border-violet-200/80 bg-white/85 px-3.5 py-2 text-xs font-semibold text-violet-900 shadow-xs hover:bg-violet-50 disabled:opacity-60"
           >
-            Refresh
+            <RotateCcwIcon className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
           </button>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
+          <div className="flex items-center justify-center gap-2.5 py-16 text-sm font-medium text-slate-600">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" />
             <span>Loading saved images...</span>
           </div>
         ) : items.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="text-sm font-medium text-slate-700">No saved images yet</p>
+          <div className="flex flex-col items-center py-16 text-center">
+            <span className="animate-float mb-3 flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-500/15 via-fuchsia-500/15 to-rose-500/15 text-3xl ring-1 ring-violet-200/70">
+              🖼️
+            </span>
+            <p className="text-sm font-bold text-slate-800">No saved images yet</p>
             <p className="mt-1 text-xs text-slate-500">
               Every image you generate will be saved here automatically.
             </p>
             <Link
               href="/"
-              className="mt-4 inline-flex rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+              className="btn-press vip-gradient btn-shimmer mt-5 inline-flex items-center gap-1.5 rounded-2xl px-5 py-2.5 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(192,38,211,0.6)]"
             >
-              Go to Studio
+              <span>✨</span>
+              <span>Go to Studio</span>
             </Link>
           </div>
         ) : (
@@ -188,56 +204,59 @@ export default function HistoryPage() {
             {items.map((item) => (
               <article
                 key={item.id}
-                className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                className="card-lift group flex flex-col overflow-hidden rounded-2xl border border-white/90 bg-white/85 shadow-xs hover:border-violet-200"
               >
                 <button
                   type="button"
                   onClick={() => setPreviewItem(item)}
-                  className="group relative aspect-square w-full overflow-hidden bg-slate-100"
+                  className="relative aspect-square w-full overflow-hidden bg-slate-100"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={item.imageUrl}
                     alt={item.prompt || 'Saved generated image'}
-                    className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
+                  <span className="vip-gradient absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
+                    <span>{MODE_STICKERS[item.mode] || '✨'}</span>
+                    <span>{MODE_LABELS[item.mode] || item.mode || 'Image'}</span>
+                  </span>
                 </button>
 
-                <div className="flex flex-1 flex-col gap-3 p-3">
+                <div className="flex flex-1 flex-col gap-3 p-3.5">
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-white">
-                        {MODE_LABELS[item.mode] || item.mode || 'Image'}
-                      </span>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span>{formatDate(item.createdAt)}</span>
                       {item.sizeBytes > 0 && (
-                        <span className="text-[11px] text-slate-500">
+                        <span className="rounded-md bg-violet-50 px-1.5 py-0.5 font-semibold text-violet-700">
                           {formatSize(item.sizeBytes)}
                         </span>
                       )}
                     </div>
                     {item.prompt && (
-                      <p className="line-clamp-2 text-xs text-slate-700" title={item.prompt}>
+                      <p className="line-clamp-2 text-xs font-medium text-slate-700" title={item.prompt}>
                         {item.prompt}
                       </p>
                     )}
-                    <p className="text-[11px] text-slate-400">{formatDate(item.createdAt)}</p>
                   </div>
 
                   <div className="mt-auto grid grid-cols-2 gap-2">
                     <a
                       href={item.downloadUrl}
                       download={item.filename || `bra-${item.mode || 'image'}.png`}
-                      className="flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 transition hover:bg-slate-100"
+                      className="btn-press inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-200/80 bg-violet-50/90 px-2.5 py-2 text-xs font-semibold text-violet-900 hover:bg-violet-100"
                     >
-                      Download
+                      <DownloadIcon className="h-3.5 w-3.5" />
+                      <span>Download</span>
                     </a>
                     <button
                       type="button"
                       onClick={() => handleDelete(item)}
                       disabled={deletingId === item.id}
-                      className="flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
+                      className="btn-press inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
                     >
-                      {deletingId === item.id ? 'Deleting...' : 'Delete'}
+                      <TrashIcon className="h-3.5 w-3.5" />
+                      <span>{deletingId === item.id ? 'Deleting...' : 'Delete'}</span>
                     </button>
                   </div>
                 </div>
@@ -250,57 +269,64 @@ export default function HistoryPage() {
       {/* Preview Modal */}
       {previewItem && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
           onClick={() => setPreviewItem(null)}
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+            className="animate-pop-in flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/20 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">
-                  {MODE_LABELS[previewItem.mode] || previewItem.mode || 'Image'}
-                </p>
-                <p className="text-xs text-slate-500">{formatDate(previewItem.createdAt)}</p>
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="vip-gradient flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm text-white">
+                  {MODE_STICKERS[previewItem.mode] || '✨'}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-900">
+                    {MODE_LABELS[previewItem.mode] || previewItem.mode || 'Image'}
+                  </p>
+                  <p className="text-xs text-slate-500">{formatDate(previewItem.createdAt)}</p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewItem(null)}
-                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="btn-press rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 Close
               </button>
             </div>
 
-            <div className="flex flex-1 items-center justify-center overflow-auto bg-slate-50 p-4">
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-gradient-to-br from-violet-50/40 via-slate-50 to-rose-50/40 p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewItem.imageUrl}
                 alt={previewItem.prompt || 'Preview'}
-                className="max-h-[65vh] w-auto rounded-lg object-contain"
+                className="max-h-[65vh] w-auto rounded-2xl object-contain shadow-md"
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3.5">
               <p className="max-w-md truncate text-xs text-slate-600">
-                {previewItem.prompt || 'No custom prompt note'}
+                {previewItem.prompt || 'No custom note'}
               </p>
               <div className="flex items-center gap-2">
                 <a
                   href={previewItem.downloadUrl}
                   download={previewItem.filename || `bra-${previewItem.mode || 'image'}.png`}
-                  className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                  className="btn-press vip-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm"
                 >
-                  Download
+                  <DownloadIcon className="h-3.5 w-3.5" />
+                  <span>Download</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => handleDelete(previewItem)}
                   disabled={deletingId === previewItem.id}
-                  className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
+                  className="btn-press inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
                 >
-                  {deletingId === previewItem.id ? 'Deleting...' : 'Delete'}
+                  <TrashIcon className="h-3.5 w-3.5" />
+                  <span>{deletingId === previewItem.id ? 'Deleting...' : 'Delete'}</span>
                 </button>
               </div>
             </div>
