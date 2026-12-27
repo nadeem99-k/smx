@@ -17,15 +17,6 @@
   }
 }
 
-@keyframes progressSlide {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(300%);
-  }
-}
-
 /* Clean, static luxury background — zero GPU repaints on mobile */
 body {
   min-height: 100vh;
@@ -82,11 +73,6 @@ body {
   animation: panelIn 0.16s ease-out both;
 }
 
-.animate-progress-bar {
-  animation: progressSlide 1.4s linear infinite;
-  will-change: transform;
-}
-
 .card-lift {
   transition: border-color 0.14s ease, transform 0.14s ease;
 }
@@ -114,8 +100,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-panel-in,
-  .animate-progress-bar {
+  .animate-panel-in {
     animation: none !important;
   }
   .card-lift,
